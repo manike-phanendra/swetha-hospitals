@@ -22,8 +22,12 @@ export function AuthProvider({ children }) {
     refresh();
   }, []);
 
-  const login = async (username, password) => {
-    const { data } = await api.post('/auth/login', { username, password });
+  const login = async (username, password, portal) => {
+    const { data } = await api.post('/auth/login', {
+      username,
+      password,
+      ...(portal ? { portal } : {}),
+    });
     setUser(data);
     return data;
   };

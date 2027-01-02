@@ -13,7 +13,11 @@ export const User = model(
     {
       username: unique,
       passwordHash: String,
-      role: { type: String, enum: ['RECEPTION', 'ADMIN'], default: 'RECEPTION' },
+      role: {
+        type: String,
+        enum: ['RECEPTION', 'PHARMACY', 'ADMIN'],
+        default: 'RECEPTION',
+      },
       active: { type: Boolean, default: true },
     },
     opts
@@ -254,6 +258,137 @@ export const AuditLog = model(
       recordType: String,
       recordId: String,
       reason: String,
+    },
+    opts
+  )
+);
+
+// ---------- Pharmacy Module (Swetha Medicals) ----------
+const pharmacyBatchSchema = new Schema(
+  {
+    batchId: { type: String, required: true },
+    batchNumber: { type: String, required: true, trim: true },
+    expiryDate: { type: String, required: true }, // YYYY-MM-DD
+    qty: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+export const PharmacyMedicine = model(
+  'PharmacyMedicine',
+  new Schema(
+    {
+      code: { type: String, unique: true, sparse: true },
+      brandName: { type: String, required: true, trim: true, index: true },
+      genericName: { type: String, required: true, trim: true, index: true },
+      strength: { type: String, default: '' },
+      form: {
+        type: String,
+        default: 'Tablet',
+        enum: [
+          'Tablet',
+          'Capsule',
+          'Syrup',
+          'Injection',
+          'Inhaler',
+          'Drops',
+          'Ointment',
+          'Other',
+        ],
+      },
+      purchasePrice: { type: Number, default: 0 },
+      mrp: { type: Number, required: true },
+      gstPct: { type: Number, default: 12 },
+      supplier: { type: String, default: '' },
+      reorderLevel: { type: Number, default: 20 },
+      batches: [pharmacyBatchSchema],
+    },
+    opts
+  )
+);
+
+export const PharmacyPrescription = model(
+  'PharmacyPrescription',
+  new Schema(
+    {
+      patientName: { type: String, required: true, trim: true },
+      patientId: { type: String, default: '' },
+      age: { type: Number },
+      gender: { type: String, default: 'Other' },
+      doctorName: { type: String, required: true, trim: true },
+      prescriptionDate: { type: String, required: true },
+      status: {
+        type: String,
+        enum: ['Pending', 'Partly Dispensed', 'Dispensed'],
+        default: 'Pending',
+      },
+      checkWithDoctor: { type: Boolean, default: false },
+      clarificationNote: { type: String, default: '' },
+      photoDataUrl: { type: String, default: '' },
+      items: [
+        {
+          medicineName: String,
+          strength: String,
+          dosage: String,
+          frequency: String,
+          duration: String,
+          quantity: Number,
+          unclear: { type: Boolean, default: false },
+        },
+      ],
+    },
+    opts
+  )
+);
+
+export const PharmacyBill = model(
+  'PharmacyBill',
+  new Schema(
+    {
+      billNumber: unique,
+      transactionId: unique,
+      billDate: { type: String, required: true, index: true },
+      patientName: { type: String, required: true },
+      patientId: { type: String, default: '' },
+      age: { type: Number },
+      gender: { type: String, default: '' },
+      doctorName: { type: String, default: '' },
+      prescriptionDate: { type: String, default: '' },
+      linkedPrescription: id('PharmacyPrescription'),
+      items: [
+        {
+          medicineId: id('PharmacyMedicine'),
+          brandName: String,
+          genericName: String,
+          strength: String,
+          form: String,
+          batchId: String,
+          batchNumber: String,
+          expiryDate: String,
+          qty: Number,
+          mrp: Number,
+          discountPct: Number,
+          gstPct: Number,
+          subtotal: Number,
+          discountAmount: Number,
+          taxableValue: Number,
+          gstAmount: Number,
+          lineTotal: Number,
+        },
+      ],
+      subtotal: Number,
+      totalDiscount: Number,
+      totalTaxable: Number,
+      totalGst: Number,
+      grandTotal: Number,
+      paymentMethod: {
+        type: String,
+        enum: ['Cash', 'Card', 'UPI'],
+        required: true,
+      },
+      staffName: { type: String, default: 'Pharmacy Counter Staff' },
+      status: { type: String, default: 'Paid' },
+      demo: { type: Boolean, default: true },
     },
     opts
   )

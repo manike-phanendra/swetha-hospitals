@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import * as M from './models/index.js';
 import { RATES, localDate } from './rules/billing.js';
+import { seedPharmacy } from './scripts/seed-pharmacy.js';
 
 if (!process.env.SEED_PASSWORD) {
   console.error('SEED_PASSWORD is missing in .env');
@@ -262,4 +263,5 @@ if (patientCount === 0) {
 }
 
 console.log('Seeded beds (20), lab tests (7), and user (reception)');
+await seedPharmacy();
 await mongoose.disconnect();
